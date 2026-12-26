@@ -223,7 +223,7 @@ Al terminar te dará una URL del tipo `https://guardian-familiar.web.app`.
 ### Opción B — probarlo en el PC primero
 
 ```powershell
-cd ControlParental\panel-web
+cd ControlParental\docs
 npx serve .
 ```
 
@@ -318,7 +318,7 @@ ControlParental\
 │     │   └─ ...
 │     └─ res\                 Pantallas e iconos
 │
-├─ panel-web\                ← tu panel (se publica en Firebase Hosting)
+├─ docs\                ← tu panel (se publica en Firebase Hosting)
 │  ├─ index.html
 │  ├─ app.js
 │  ├─ styles.css

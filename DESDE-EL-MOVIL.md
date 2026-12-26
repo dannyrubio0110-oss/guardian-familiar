@@ -80,7 +80,7 @@ usuario y un *Personal Access Token* en lugar de la contraseña: GitHub ya no
 acepta contraseñas ahí.)
 
 Cuando termine, recarga la página del repositorio en el móvil: deberían verse
-las carpetas `app-tablet`, `panel-web` y `scripts`.
+las carpetas `app-tablet`, `docs` y `scripts`.
 
 **A partir de aquí, todo desde el móvil.**
 
@@ -242,7 +242,7 @@ Pages, sin instalar nada.
 
 1. En tu repositorio → **Settings** → menú lateral **Pages**.
 2. En *Source*, elige **Deploy from a branch**.
-3. Rama: **main**. Carpeta: **/panel-web**. → **Save**.
+3. Rama: **main**. Carpeta: **/docs**. → **Save**.
 4. Espera un par de minutos y recarga: te dará una dirección tipo
    `https://TU-USUARIO.github.io/guardian-familiar/`.
 

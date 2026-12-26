@@ -109,7 +109,7 @@ if (Test-Path $gradle) {
     Mal "Falta app-tablet\app\build.gradle.kts"
 }
 
-$cfg = Join-Path $proyecto "panel-web\firebase-config.js"
+$cfg = Join-Path $proyecto "docs\firebase-config.js"
 if (Test-Path $cfg) {
     if ((Get-Content $cfg -Raw) -match "PEGA_AQUI") {
         Ojo "firebase-config.js es de la version antigua; la nueva pide los datos en el panel"
@@ -117,7 +117,7 @@ if (Test-Path $cfg) {
         Bien "Panel web listo (los datos de Firebase se pegan desde el navegador)"
     }
 } else {
-    Mal "Falta panel-web\firebase-config.js"
+    Mal "Falta docs\firebase-config.js"
 }
 
 # ---------- 6. Node, solo para publicar el panel ----------
