@@ -11,8 +11,34 @@ android {
         applicationId = "com.hogar.guardian"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    /*
+     * Firma estable.
+     *
+     * Sin esto, cada compilacion en la nube inventa una clave de depuracion
+     * distinta y Android rechaza la actualizacion ("signatures do not match"),
+     * obligando a desinstalar, lo que con el modo dueño y una cuenta de Google
+     * en la tablet es un lio enorme. Con una clave fija, las siguientes
+     * versiones se instalan encima sin tocar nada.
+     *
+     * El .p12 no esta en el repositorio (es publico): lo pone el workflow a
+     * partir de un secreto cifrado de GitHub. Si no esta, se compila con la
+     * clave de depuracion de siempre y todo sigue funcionando.
+     */
+    signingConfigs {
+        create("fija") {
+            val almacen = file("firma.p12")
+            if (almacen.exists()) {
+                storeFile = almacen
+                storeType = "PKCS12"
+                storePassword = System.getenv("FIRMA_PASS") ?: ""
+                keyAlias = "guardian"
+                keyPassword = System.getenv("FIRMA_PASS") ?: ""
+            }
+        }
     }
 
     buildTypes {
@@ -22,6 +48,9 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            if (file("firma.p12").exists()) {
+                signingConfig = signingConfigs.getByName("fija")
+            }
         }
     }
 

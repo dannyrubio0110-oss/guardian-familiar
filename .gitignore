@@ -14,3 +14,4 @@ app-tablet/app/google-services.json
 # Windows / macOS
 Thumbs.db
 .DS_Store
+firma.p12

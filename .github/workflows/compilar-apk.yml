@@ -36,9 +36,32 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Poner la clave de firma
+        env:
+          FIRMA_P12: ${{ secrets.FIRMA_P12 }}
+        run: |
+          # La clave viene de un secreto cifrado, no del repositorio.
+          # Si no esta configurada, se compila igual con la clave de
+          # depuracion automatica (pero entonces habra que desinstalar
+          # para actualizar).
+          if [ -n "$FIRMA_P12" ]; then
+            echo "$FIRMA_P12" | base64 -d > app-tablet/app/firma.p12
+            echo "Firmando con la clave fija."
+          else
+            echo "AVISO: sin FIRMA_P12, la firma sera distinta cada vez."
+          fi
+
       - name: Compilar
         working-directory: app-tablet
+        env:
+          FIRMA_PASS: ${{ secrets.FIRMA_PASS }}
         run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Comprobar con que clave quedo firmado
+        run: |
+          APK=app-tablet/app/build/outputs/apk/debug/app-debug.apk
+          HUELLA=$(keytool -printcert -jarfile "$APK" | grep -m1 "SHA256:" || true)
+          echo "Huella del APK -> $HUELLA"
 
       - name: Renombrar el APK
         run: |
@@ -46,6 +69,8 @@ jobs:
           cp app-tablet/app/build/outputs/apk/debug/app-debug.apk \
              salida/guardian-familiar.apk
           ls -lh salida/
+          # La clave no debe quedar en ningun adjunto
+          rm -f app-tablet/app/firma.p12
 
       - name: Guardar el APK como adjunto de la ejecucion
         uses: actions/upload-artifact@v4
