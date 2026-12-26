@@ -87,6 +87,15 @@ object Prefs {
         get() = sp.getLong("prorroga_hasta", 0L)
         set(v) = sp.edit().putLong("prorroga_hasta", v).apply()
 
+    /**
+     * Cuando se desvinculo el servicio de accesibilidad, o 0 si esta bien.
+     * Sirve para distinguir una actualizacion de la app (vuelve en segundos)
+     * de alguien apagando la vigilancia a mano (no vuelve).
+     */
+    var accesibilidadCaidaEn: Long
+        get() = sp.getLong("acc_caida", 0L)
+        set(v) = sp.edit().putLong("acc_caida", v).apply()
+
     /** Ultimo texto de la cuenta atras, para que el widget pinte algo al instante. */
     var textoContador: String
         get() = sp.getString("texto_contador", "") ?: ""

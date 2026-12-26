@@ -26,6 +26,8 @@ class WatchService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Prefs.init(this)
+        // Si hemos vuelto, no hubo sabotaje: era una actualizacion
+        Prefs.accesibilidadCaidaEn = 0L
         if (Prefs.protegido) GuardianService.arrancar(this)
     }
 
@@ -144,8 +146,17 @@ class WatchService : AccessibilityService() {
     override fun onInterrupt() { }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        // Si desactivan la accesibilidad, que quede constancia
-        if (Prefs.protegido) FirebaseBridge.avisarIntentoDesactivar()
+        /*
+         * Que nos desvinculen puede significar dos cosas muy distintas:
+         * que hayan apagado la accesibilidad a mano, o que se este
+         * actualizando la app. Lo segundo pasa cada vez que instalas una
+         * version nueva, y avisar ahi llenaba el panel de alarmas falsas.
+         *
+         * Asi que solo dejamos la hora anotada. Si en un minuto el servicio
+         * no ha vuelto, GuardianService da la alarma; si ha vuelto, no hubo
+         * tal sabotaje y la marca se borra.
+         */
+        if (Prefs.protegido) Prefs.accesibilidadCaidaEn = System.currentTimeMillis()
         return super.onUnbind(intent)
     }
 

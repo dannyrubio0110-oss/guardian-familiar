@@ -131,6 +131,7 @@ class GuardianService : Service() {
         // En modo fuerte, las apps prohibidas se apagan de verdad en vez de taparse
         aplicarApagadoDeApps()
         aplicarPermisoDeInstalar()
+        vigilarLaAccesibilidad()
 
         // La cuenta atras se ve siempre al bajar las notificaciones
         ponerEnPrimerPlano(textoCuentaAtras(v))
@@ -152,6 +153,23 @@ class GuardianService : Service() {
      * Solo cuando somos dueños de la tablet. Calcula que apps deben quedarse
      * dormidas segun tus reglas y se lo pide a Android.
      */
+    /**
+     * Si la accesibilidad se cayo y no ha vuelto en un minuto, no fue una
+     * actualizacion: alguien la ha apagado. Entonces si te avisamos.
+     */
+    private fun vigilarLaAccesibilidad() {
+        val caida = Prefs.accesibilidadCaidaEn
+        if (caida == 0L) return
+        if (Permisos.accesibilidadActiva(this)) {
+            Prefs.accesibilidadCaidaEn = 0L
+            return
+        }
+        if (System.currentTimeMillis() - caida > 60_000L) {
+            Prefs.accesibilidadCaidaEn = 0L
+            FirebaseBridge.avisarIntentoDesactivar()
+        }
+    }
+
     /**
      * Instalar apps solo con tu permiso. En modo mantenimiento se levanta,
      * para que tu puedas instalar lo que quieras sin pelearte con tu propia app.
