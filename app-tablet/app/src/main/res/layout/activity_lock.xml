@@ -3,9 +3,10 @@
     android:id="@+id/lockRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F172A">
+    android:background="@color/rosa_fondo">
 
     <LinearLayout
+        android:id="@+id/lockCuerpo"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
@@ -25,7 +26,7 @@
             android:layout_marginTop="24dp"
             android:gravity="center"
             android:text="Tablet bloqueada"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/blanco_suave"
             android:textSize="32sp"
             android:textStyle="bold" />
 
@@ -36,7 +37,7 @@
             android:layout_marginTop="12dp"
             android:gravity="center"
             android:text="Es hora de descansar"
-            android:textColor="#94A3B8"
+            android:textColor="@color/rosa_texto"
             android:textSize="18sp" />
 
         <TextView
@@ -45,7 +46,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:text="--:--"
-            android:textColor="#475569"
+            android:textColor="@color/rosa_fuerte"
             android:textSize="56sp"
             android:textStyle="bold" />
 
@@ -56,8 +57,44 @@
             android:layout_marginTop="8dp"
             android:gravity="center"
             android:text=""
-            android:textColor="#64748B"
+            android:textColor="@color/rosa_suave_texto"
             android:textSize="15sp" />
+
+        <!-- Recado que le dejas escrito. Solo se ve si has puesto uno. -->
+        <LinearLayout
+            android:id="@+id/cajaRecado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/fondo_recado"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/txtRecado"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:lineSpacingExtra="5dp"
+                android:text=""
+                android:textColor="@color/blanco_suave"
+                android:textSize="19sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnLeido"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:backgroundTint="@color/rosa_fuerte"
+            android:paddingStart="30dp"
+            android:paddingEnd="30dp"
+            android:text="Ya lo lei"
+            android:textColor="@color/rosa_fondo"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Zona secreta: toque largo en la esquina inferior derecha para pedir el PIN -->
@@ -72,17 +109,18 @@
         android:id="@+id/pinPanel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#0F172A"
+        android:background="@color/rosa_fondo"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="24dp"
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/txtPinTitulo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="PIN de desbloqueo"
-            android:textColor="#FFFFFF"
+            android:text="PIN"
+            android:textColor="@color/blanco_suave"
             android:textSize="20sp" />
 
         <TextView
@@ -95,7 +133,7 @@
             android:letterSpacing="0.3"
             android:padding="14dp"
             android:text=""
-            android:textColor="#FFFFFF"
+            android:textColor="@color/blanco_suave"
             android:textSize="26sp" />
 
         <TextView
@@ -105,7 +143,7 @@
             android:layout_marginTop="6dp"
             android:minHeight="20dp"
             android:text=""
-            android:textColor="#F87171"
+            android:textColor="@color/naranja_aviso"
             android:textSize="14sp" />
 
         <LinearLayout
@@ -117,33 +155,33 @@
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="1"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
             <Button
                 android:id="@+id/key_2"
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="2"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
             <Button
                 android:id="@+id/key_3"
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="3"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
         </LinearLayout>
 
@@ -156,33 +194,33 @@
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="4"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
             <Button
                 android:id="@+id/key_5"
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="5"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
             <Button
                 android:id="@+id/key_6"
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="6"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
         </LinearLayout>
 
@@ -195,33 +233,33 @@
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="7"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
             <Button
                 android:id="@+id/key_8"
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="8"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
             <Button
                 android:id="@+id/key_9"
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="9"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
         </LinearLayout>
 
@@ -238,18 +276,18 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="C"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
             <Button
                 android:id="@+id/key_0"
                 android:layout_width="84dp"
                 android:layout_height="66dp"
                 android:layout_margin="5dp"
-                android:backgroundTint="#334155"
+                android:backgroundTint="@color/rosa_tarjeta"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="0"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
             <Button
                 android:id="@+id/key_ok"
@@ -260,7 +298,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="OK"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/blanco_suave"
                 android:textSize="22sp" />
         </LinearLayout>
 

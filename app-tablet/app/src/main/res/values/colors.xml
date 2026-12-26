@@ -1,7 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Los de siempre, que siguen usandose en la pantalla de ajustes -->
     <color name="indigo">#4F46E5</color>
     <color name="slate">#0F172A</color>
     <color name="ok">#16A34A</color>
     <color name="warn">#DC2626</color>
+
+    <!-- Tema rosa, el que ve Anto.
+         Colores planos y opacos: sin degradados ni sombras, que en una tablet
+         sencilla es lo que de verdad se nota en la fluidez. -->
+    <color name="rosa_fondo">#2A1520</color>
+    <color name="rosa_tarjeta">#3D1F2E</color>
+    <color name="rosa_borde">#6B3A52</color>
+    <color name="rosa_fuerte">#FF6FA5</color>
+    <color name="rosa_texto">#FFC2DB</color>
+    <color name="rosa_suave_texto">#C98FAC</color>
+    <color name="naranja_aviso">#FFB454</color>
+    <color name="blanco_suave">#FFF0F6</color>
 </resources>

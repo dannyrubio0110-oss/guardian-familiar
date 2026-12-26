@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Latido muy leve para el corazon del bloqueo. Lento a proposito:
+     una animacion continua y rapida se come bateria sin aportar nada. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+    <alpha
+        android:duration="1400"
+        android:fromAlpha="0.75"
+        android:toAlpha="1.0"
+        android:repeatCount="infinite"
+        android:repeatMode="reverse" />
+</set>

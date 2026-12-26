@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aparicion suave. Solo alpha y un desplazamiento corto: son las dos
+     animaciones que la GPU resuelve sin recalcular nada, asi que no
+     ponen lenta una tablet modesta. Nada de escalas ni rotaciones. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:anim/decelerate_interpolator">
+    <alpha
+        android:duration="260"
+        android:fromAlpha="0.0"
+        android:toAlpha="1.0" />
+    <translate
+        android:duration="260"
+        android:fromYDelta="8%"
+        android:toYDelta="0" />
+</set>

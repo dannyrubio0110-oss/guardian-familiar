@@ -25,7 +25,18 @@ data class Reglas(
     /** Bloqueo que tu activas a mano desde el panel. Manda sobre todo lo demas. */
     val bloqueoManual: Boolean = false,
     /** Pausa toda la vigilancia (por ejemplo, un dia de viaje). */
-    val pausado: Boolean = false
+    val pausado: Boolean = false,
+    /** Como se llama quien manda, para los mensajes: "mama", "papa"... */
+    val nombreAdulto: String = "mama",
+    /** Recado que aparece en la pantalla de bloqueo. Vacio = ninguno. */
+    val mensaje: String = "",
+    /**
+     * Si hay mensaje y palabra clave, se desbloquea escribiendo esa palabra,
+     * que esta escondida dentro del texto. Asi hay que leerlo entero.
+     */
+    val palabraClave: String = "",
+    /** Impide instalar apps y entrar en Play Store sin tu permiso. */
+    val bloquearInstalaciones: Boolean = true
 ) {
     /** Limite que toca hoy: el del dia de la semana si existe, si no el general. */
     fun limiteDeHoy(): Int = limitePorDia[Hoy.diaSemana()] ?: limiteDiarioMin
@@ -41,6 +52,10 @@ data class Reglas(
         put("limitesPorApp", JSONObject().also { o -> limitesPorApp.forEach { (k, v) -> o.put(k, v) } })
         put("bloqueoManual", bloqueoManual)
         put("pausado", pausado)
+        put("nombreAdulto", nombreAdulto)
+        put("mensaje", mensaje)
+        put("palabraClave", palabraClave)
+        put("bloquearInstalaciones", bloquearInstalaciones)
     }.toString()
 
     companion object {
@@ -58,7 +73,11 @@ data class Reglas(
                     appsPermitidas = j.optJSONArray("appsPermitidas").aSet(),
                     limitesPorApp = j.optJSONObject("limitesPorApp").aMapaString(),
                     bloqueoManual = j.optBoolean("bloqueoManual", false),
-                    pausado = j.optBoolean("pausado", false)
+                    pausado = j.optBoolean("pausado", false),
+                    nombreAdulto = j.optString("nombreAdulto", "mama"),
+                    mensaje = j.optString("mensaje", ""),
+                    palabraClave = j.optString("palabraClave", ""),
+                    bloquearInstalaciones = j.optBoolean("bloquearInstalaciones", true)
                 )
             } catch (e: Exception) {
                 Reglas()
@@ -72,6 +91,7 @@ data class Reglas(
             fun num(k: String, def: Int = 0) = (m[k] as? Number)?.toInt() ?: def
             fun txt(k: String) = (m[k] as? String) ?: ""
             fun bool(k: String) = (m[k] as? Boolean) ?: false
+            fun boolSi(k: String) = (m[k] as? Boolean) ?: true   // por defecto activado
             /**
              * Las listas de apps llegan como lista de nombres de paquete.
              * Se admite tambien el formato de mapa por compatibilidad.
@@ -105,7 +125,11 @@ data class Reglas(
                 appsPermitidas = claves("appsPermitidas"),
                 limitesPorApp = porApp,
                 bloqueoManual = bool("bloqueoManual"),
-                pausado = bool("pausado")
+                pausado = bool("pausado"),
+                nombreAdulto = txt("nombreAdulto").ifBlank { "mama" },
+                mensaje = txt("mensaje"),
+                palabraClave = txt("palabraClave"),
+                bloquearInstalaciones = boolSi("bloquearInstalaciones")
             )
         }
 
@@ -144,13 +168,32 @@ data class Veredicto(
  */
 object MotorReglas {
 
-    fun evaluar(r: Reglas, usadoHoyMin: Int, extraHoyMin: Int): Veredicto {
-        if (r.bloqueoManual) return Veredicto(true, "Bloqueada por papa o mama")
+    /**
+     * @param prorrogaHasta momento (en milisegundos) hasta el que se ha regalado
+     *        tiempo desde el panel. Mientras dure, no bloquea NI por limite NI por
+     *        horario de dormir: si regalas media hora a las 21:00, es media hora de
+     *        verdad, no media hora que el horario se come.
+     */
+    fun evaluar(
+        r: Reglas,
+        usadoHoyMin: Int,
+        extraHoyMin: Int,
+        prorrogaHasta: Long = 0L,
+        ahoraMs: Long = System.currentTimeMillis()
+    ): Veredicto {
+        // Lo que mandas a mano pesa mas que cualquier regalo de tiempo
+        if (r.bloqueoManual) return Veredicto(true, "Bloqueada por " + r.nombreAdulto)
         if (r.pausado) return Veredicto(false, "", -1)
+
+        // Tiempo regalado: manda sobre el horario y sobre el limite
+        val minutosDeProrroga = ((prorrogaHasta - ahoraMs) / 60000L).toInt()
+        if (minutosDeProrroga > 0) {
+            return Veredicto(false, "", minutosDeProrroga)
+        }
 
         // 1. Horario de dormir
         if (enHorarioDeDormir(r)) {
-            return Veredicto(true, "Es hora de descansar")
+            return Veredicto(true, "Es hora de descansar", 0)
         }
 
         // 2. Limite de tiempo diario

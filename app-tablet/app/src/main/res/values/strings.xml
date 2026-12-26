@@ -4,4 +4,6 @@
     <string name="admin_description">Permite bloquear la pantalla de la tablet a distancia.</string>
     <string name="notif_channel_name">Proteccion activa</string>
     <string name="notif_channel_desc">Aviso permanente de que el Guardian esta funcionando</string>
+    <string name="widget_desc">Muestra a tu hija el tiempo de pantalla que le queda</string>
+    <string name="widget_nombre">Mi tiempo</string>
 </resources>

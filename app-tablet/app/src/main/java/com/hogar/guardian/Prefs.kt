@@ -79,6 +79,19 @@ object Prefs {
         get() = sp.getInt("extra_" + Hoy.fecha(), 0)
         set(v) = sp.edit().putInt("extra_" + Hoy.fecha(), v).apply()
 
+    /**
+     * Hasta cuando vale el tiempo regalado desde el panel (en milisegundos).
+     * Mientras no se pase de aqui, no se bloquea por horario ni por limite.
+     */
+    var prorrogaHasta: Long
+        get() = sp.getLong("prorroga_hasta", 0L)
+        set(v) = sp.edit().putLong("prorroga_hasta", v).apply()
+
+    /** Ultimo texto de la cuenta atras, para que el widget pinte algo al instante. */
+    var textoContador: String
+        get() = sp.getString("texto_contador", "") ?: ""
+        set(v) = sp.edit().putString("texto_contador", v).apply()
+
     /** Reglas en JSON, cacheadas para funcionar aunque no haya internet. */
     var reglasJson: String
         get() = sp.getString("reglas", "") ?: ""

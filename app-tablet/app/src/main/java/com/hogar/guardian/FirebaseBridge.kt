@@ -267,6 +267,16 @@ object FirebaseBridge {
 
     fun avisarBloqueo(motivo: String) = evento("info", "Tablet bloqueada: " + motivo)
 
+    /**
+     * Anto ha leido tu recado y ha acertado el codigo. Se borra del panel
+     * para que el mismo mensaje no vuelva a salir en el siguiente bloqueo.
+     */
+    fun avisarRecadoLeido() {
+        evento("info", "Anto leyo tu mensaje y escribio el codigo")
+        raiz?.child("config")?.child("mensaje")?.setValue("")
+        raiz?.child("config")?.child("palabraClave")?.setValue("")
+    }
+
     /** Guarda los minutos extra concedidos para que el panel los vea. */
     fun publicarExtra(min: Int) {
         raiz?.child("state")?.child("extraTodayMin")?.setValue(min)

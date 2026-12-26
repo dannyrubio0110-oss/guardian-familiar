@@ -300,6 +300,32 @@ $$("[data-grant]").forEach((b) =>
   })
 );
 
+/* ---- Modo mantenimiento ----
+   Para cuando la tablet la usas tu: deja de aplicar limites y te permite
+   instalar, sin tener que entrar a las reglas y acordarte de volver atras. */
+function pintarMantenimiento(activo) {
+  const b = $("#btnMantenimiento");
+  if (!b) return;
+  b.textContent = "Modo mantenimiento: " + (activo ? "ENCENDIDO" : "APAGADO");
+  b.classList.toggle("on", activo);
+  $("#mantMsg").textContent = activo
+    ? "Sin limites ni horarios. Acuerdate de apagarlo."
+    : "";
+}
+
+$("#btnMantenimiento").addEventListener("click", async () => {
+  const nuevo = !reglasActuales.pausado;
+  try {
+    await update(rutaDisp("config"), { pausado: nuevo });
+    reglasActuales.pausado = nuevo;
+    $("#rPausado").checked = nuevo;
+    pintarMantenimiento(nuevo);
+    aviso(nuevo ? "Modo mantenimiento encendido" : "Reglas otra vez en marcha");
+  } catch (e) {
+    $("#mantMsg").textContent = "No se pudo cambiar: " + e.message;
+  }
+});
+
 $("#btnResetExtra").addEventListener("click", () => mandarOrden("reset_extra", 0));
 $("#btnRefreshApps").addEventListener("click", () => mandarOrden("refresh_apps", 0));
 
@@ -312,6 +338,12 @@ function pintarReglas() {
   $("#rDespertar").value = r.horaDespertar || "";
   $("#rSoloPermitidas").checked = !!r.soloPermitidas;
   $("#rPausado").checked = !!r.pausado;
+  $("#rMensaje").value = r.mensaje || "";
+  $("#rPalabraClave").value = r.palabraClave || "";
+  $("#rNombreAdulto").value = r.nombreAdulto || "mama";
+  // Si nunca se ha tocado, va activado: mas vale pasarse que quedarse corto
+  $("#rBloquearInstalaciones").checked = r.bloquearInstalaciones !== false;
+  pintarMantenimiento(!!r.pausado);
 
   const porDia = r.limitePorDia || {};
   $("#porDia").innerHTML = DIAS.map((d, i) => {
@@ -336,7 +368,12 @@ $("#btnGuardar").addEventListener("click", async () => {
     horaDormir: $("#rDormir").value || "",
     horaDespertar: $("#rDespertar").value || "",
     soloPermitidas: $("#rSoloPermitidas").checked,
-    pausado: $("#rPausado").checked
+    pausado: $("#rPausado").checked,
+    mensaje: $("#rMensaje").value.trim(),
+    // El codigo va por el teclado numerico de la tablet: solo digitos
+    palabraClave: $("#rPalabraClave").value.replace(/[^0-9]/g, ""),
+    nombreAdulto: $("#rNombreAdulto").value.trim() || "mama",
+    bloquearInstalaciones: $("#rBloquearInstalaciones").checked
   };
 
   try {

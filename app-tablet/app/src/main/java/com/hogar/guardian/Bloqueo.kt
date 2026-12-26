@@ -11,6 +11,7 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.AnimationUtils
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -37,6 +38,17 @@ object Bloqueo {
 
     /** Minutos que quedaran cuando se levante el bloqueo; -1 si no aplica. */
     private var textoExtra: String = ""
+
+    /** Recado que le dejas escrito a Anto en la pantalla de bloqueo. */
+    @Volatile var recado: String = ""
+
+    /**
+     * Codigo escondido dentro del recado. Si lo pones, aparece un boton
+     * "Ya lo lei" y hay que teclearlo para seguir: obliga a leer el texto.
+     * Son numeros porque sobre esta ventana el teclado del sistema no se
+     * puede mostrar, y el numerico ya es nuestro.
+     */
+    @Volatile var palabraClave: String = ""
 
     @SuppressLint("InflateParams")
     fun mostrar(ctx: Context, motivo: String, extra: String = "") {
@@ -88,6 +100,7 @@ object Bloqueo {
                 activo = true
                 ocultarBarras(v)
                 actualizarTextos()
+                animar(ctx, v.findViewById(R.id.lockCuerpo))
                 arrancarReloj()
             } catch (e: Exception) {
                 // Si falla (permiso revocado), al menos apagamos la pantalla
@@ -139,8 +152,13 @@ object Bloqueo {
         val txtError = v.findViewById<TextView>(R.id.txtPinError)
         val btnCancel = v.findViewById<Button>(R.id.btnCancelPin)
 
+        val btnLeido = v.findViewById<Button>(R.id.btnLeido)
+        val titulo = v.findViewById<TextView>(R.id.txtPinTitulo)
+
         val tecleado = StringBuilder()
         var fallos = 0
+        // false = esta pidiendo tu PIN; true = esta pidiendo el codigo del recado
+        var modoRecado = false
 
         fun pintar() {
             puntos.text = "● ".repeat(tecleado.length).trim()
@@ -153,10 +171,23 @@ object Bloqueo {
 
         // El PIN solo aparece tras un toque largo en la esquina: la niña no lo ve
         esquina.setOnLongClickListener {
+            modoRecado = false
+            titulo?.text = "PIN"
             panelPin.visibility = View.VISIBLE
+            animar(ctx, panelPin)
             limpiar()
             txtError.text = ""
             true
+        }
+
+        // "Ya lo lei": pide el codigo que va escondido en el recado
+        btnLeido?.setOnClickListener {
+            modoRecado = true
+            titulo?.text = "Escribe el codigo del mensaje"
+            panelPin.visibility = View.VISIBLE
+            animar(ctx, panelPin)
+            limpiar()
+            txtError.text = ""
         }
 
         btnCancel.setOnClickListener {
@@ -184,24 +215,35 @@ object Bloqueo {
 
         v.findViewById<Button>(R.id.key_ok).setOnClickListener {
             val pin = tecleado.toString()
-            if (Prefs.comprobarPin(pin)) {
+            val acierta =
+                if (modoRecado) palabraClave.isNotBlank() && pin == palabraClave.trim()
+                else Prefs.comprobarPin(pin)
+
+            if (acierta) {
                 fallos = 0
                 limpiar()
+                if (modoRecado) {
+                    // Ya ha leido el recado: se retira para que no vuelva a salir
+                    recado = ""
+                    palabraClave = ""
+                    FirebaseBridge.avisarRecadoLeido()
+                }
                 // Un desbloqueo a mano en la tablet levanta tambien el bloqueo manual
                 FirebaseBridge.avisarDesbloqueoLocal()
                 ocultar()
             } else {
                 fallos++
                 limpiar()
-                txtError.text = if (fallos >= 3) {
-                    "PIN incorrecto. Pideselo a papa o mama."
-                } else {
-                    "PIN incorrecto"
+                txtError.text = when {
+                    modoRecado && fallos >= 2 -> "No es ese. Lee el mensaje otra vez."
+                    modoRecado -> "Ese codigo no es"
+                    fallos >= 3 -> "PIN incorrecto. Pideselo a papa o mama."
+                    else -> "PIN incorrecto"
                 }
                 if (fallos >= 5) {
                     panelPin.visibility = View.GONE
                     fallos = 0
-                    FirebaseBridge.avisarIntentoFallido()
+                    if (!modoRecado) FirebaseBridge.avisarIntentoFallido()
                 }
             }
         }
@@ -226,6 +268,15 @@ object Bloqueo {
         }
     }
 
+    /** Aparicion suave. Si algo falla, simplemente no hay animacion. */
+    private fun animar(ctx: Context, v: View?) {
+        if (v == null) return
+        try {
+            v.startAnimation(AnimationUtils.loadAnimation(ctx, R.anim.entrada_suave))
+        } catch (e: Exception) {
+        }
+    }
+
     private fun ocultarBarras(v: View) {
         @Suppress("DEPRECATION")
         v.systemUiVisibility = (
@@ -243,6 +294,18 @@ object Bloqueo {
         v.findViewById<TextView>(R.id.txtLockReason)?.text = motivoActual
         v.findViewById<TextView>(R.id.txtClock)?.text = Hoy.hora()
         v.findViewById<TextView>(R.id.txtCountdown)?.text = textoExtra
+
+        val caja = v.findViewById<View>(R.id.cajaRecado)
+        val texto = v.findViewById<TextView>(R.id.txtRecado)
+        val boton = v.findViewById<Button>(R.id.btnLeido)
+        if (recado.isBlank()) {
+            caja?.visibility = View.GONE
+            boton?.visibility = View.GONE
+        } else {
+            caja?.visibility = View.VISIBLE
+            texto?.text = recado
+            boton?.visibility = if (palabraClave.isBlank()) View.GONE else View.VISIBLE
+        }
     }
 
     private fun arrancarReloj() {

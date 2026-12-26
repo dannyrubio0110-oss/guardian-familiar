@@ -109,10 +109,14 @@ class GuardianService : Service() {
 
     private fun revisar() {
         val usadoMin = if (Permisos.tieneAccesoAlUso(this)) UsoApps.minutosHoy(this) else 0
-        val v = MotorReglas.evaluar(reglas, usadoMin, Prefs.minutosExtraHoy)
+        val v = MotorReglas.evaluar(
+            reglas, usadoMin, Prefs.minutosExtraHoy, Prefs.prorrogaHasta
+        )
 
         if (v.bloquear && !Bloqueo.activo) {
             val extra = if (v.minutosRestantes == 0) "El tiempo se renueva mañana" else ""
+            Bloqueo.recado = reglas.mensaje
+            Bloqueo.palabraClave = reglas.palabraClave
             Bloqueo.mostrar(this, v.motivo, extra)
             Dueno.barraDeEstado(this, true)
             AdminReceiver.apagarPantalla(this)
@@ -126,15 +130,11 @@ class GuardianService : Service() {
 
         // En modo fuerte, las apps prohibidas se apagan de verdad en vez de taparse
         aplicarApagadoDeApps()
+        aplicarPermisoDeInstalar()
 
-        // Aviso amable cuando quedan pocos minutos
-        if (!v.bloquear && v.minutosRestantes in 1..5) {
-            ponerEnPrimerPlano("Quedan " + v.minutosRestantes + " minutos")
-        } else if (Bloqueo.activo) {
-            ponerEnPrimerPlano("Tablet bloqueada")
-        } else {
-            ponerEnPrimerPlano("Proteccion activa")
-        }
+        // La cuenta atras se ve siempre al bajar las notificaciones
+        ponerEnPrimerPlano(textoCuentaAtras(v))
+        Contador.actualizar(this, v)
 
         publicarEstado(usadoMin, v)
 
@@ -152,6 +152,19 @@ class GuardianService : Service() {
      * Solo cuando somos dueños de la tablet. Calcula que apps deben quedarse
      * dormidas segun tus reglas y se lo pide a Android.
      */
+    /**
+     * Instalar apps solo con tu permiso. En modo mantenimiento se levanta,
+     * para que tu puedas instalar lo que quieras sin pelearte con tu propia app.
+     */
+    private var ultimoPermisoInstalar: Boolean? = null
+
+    private fun aplicarPermisoDeInstalar() {
+        val permitir = reglas.pausado || !reglas.bloquearInstalaciones
+        if (ultimoPermisoInstalar == permitir) return   // no repetir trabajo cada 30 s
+        ultimoPermisoInstalar = permitir
+        Dueno.instalarApps(this, permitir)
+    }
+
     private fun aplicarApagadoDeApps() {
         if (!Dueno.activo(this)) return
         try {
@@ -219,18 +232,27 @@ class GuardianService : Service() {
     private fun ejecutarOrden(accion: String, valor: Long) {
         when (accion) {
             "lock" -> {
-                Bloqueo.mostrar(this, "Bloqueada por papa o mama")
+                Bloqueo.recado = reglas.mensaje
+                Bloqueo.palabraClave = reglas.palabraClave
+                Bloqueo.mostrar(this, "Bloqueada por " + reglas.nombreAdulto)
                 AdminReceiver.apagarPantalla(this)
             }
             "unlock" -> Bloqueo.ocultar()
             "grant_time" -> {
-                Prefs.minutosExtraHoy = Prefs.minutosExtraHoy + valor.toInt()
+                val min = valor.toInt()
+                Prefs.minutosExtraHoy = Prefs.minutosExtraHoy + min
+                // Y ademas una prorroga real desde ahora, que tapa tambien
+                // la hora de dormir: si regalas 30 min a las 21:00, son 30 min.
+                val desde = maxOf(System.currentTimeMillis(), Prefs.prorrogaHasta)
+                Prefs.prorrogaHasta = desde + min * 60_000L
                 FirebaseBridge.publicarExtra(Prefs.minutosExtraHoy)
                 Bloqueo.ocultar()
+                Dueno.barraDeEstado(this, false)
                 revisar()
             }
             "reset_extra" -> {
                 Prefs.minutosExtraHoy = 0
+                Prefs.prorrogaHasta = 0L
                 FirebaseBridge.publicarExtra(0)
                 revisar()
             }
@@ -261,6 +283,23 @@ class GuardianService : Service() {
             canal.setShowBadge(false)
             nm.createNotificationChannel(canal)
         }
+    }
+
+    /**
+     * Lo que Anto ve al bajar las notificaciones. La idea es que siempre
+     * sepa cuanto le queda, sin tener que preguntar.
+     */
+    private fun textoCuentaAtras(v: Veredicto): String {
+        if (Bloqueo.activo) return "Tablet bloqueada"
+        if (reglas.pausado) return "Modo libre: sin limites ahora mismo"
+        val m = v.minutosRestantes
+        if (m < 0) return "Tiempo libre de pantalla"
+        if (m == 0) return "Se acabo el tiempo de hoy"
+        if (m < 60) return "Te quedan " + m + " minutos"
+        val h = m / 60
+        val r = m % 60
+        return if (r == 0) "Te quedan " + h + " horas"
+        else "Te quedan " + h + " h " + r + " min"
     }
 
     private fun ponerEnPrimerPlano(texto: String) {

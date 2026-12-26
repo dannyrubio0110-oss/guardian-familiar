@@ -362,3 +362,27 @@ table.data td:last-child { text-align: right; font-variant-numeric: tabular-nums
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
 }
+
+/* Boton ancho de modo mantenimiento */
+.chip.wide { width: 100%; }
+.chip.on {
+  background: var(--warning);
+  color: var(--on-fill);
+  border-color: var(--warning);
+}
+
+/* Campo de texto multilinea del recado */
+textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  padding: 12px 14px;
+  background: var(--page);
+  border: 1px solid var(--ring);
+  border-radius: 12px;
+  color: inherit;
+}
+textarea:focus-visible {
+  outline: 2px solid var(--series);
+  outline-offset: 2px;
+}

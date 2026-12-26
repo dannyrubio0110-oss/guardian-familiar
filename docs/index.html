@@ -57,6 +57,10 @@
     <button class="chip" data-grant="60">+1 hora</button>
     <button class="chip" id="btnResetExtra">Quitar extra</button>
   </div>
+  <div class="actions">
+    <button id="btnMantenimiento" class="chip wide">Modo mantenimiento: APAGADO</button>
+  </div>
+  <p id="mantMsg" class="muted small" role="status"></p>
 
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="estado" role="tab">Estado</button>
@@ -127,7 +131,33 @@
     </div>
 
     <div class="card">
+      <div class="card-title">Mensaje en la pantalla de bloqueo</div>
+      <p class="muted small">
+        Lo que escribas aqui le sale a Anto cuando la tablet esta bloqueada.
+        Si ademas pones un codigo, tiene que escribirlo para seguir: escondelo
+        dentro del texto y asi se asegura de leerlo entero.
+      </p>
+      <label class="field">
+        <span>Mensaje</span>
+        <textarea id="rMensaje" rows="3"
+          placeholder="Anto, recoge los juguetes y nos vamos al parque. Escribe 2580 para seguir."></textarea>
+      </label>
+      <label class="field">
+        <span>Codigo para desbloquear (solo numeros, vacio = ninguno)</span>
+        <input id="rPalabraClave" type="text" inputmode="numeric" maxlength="8" placeholder="2580">
+      </label>
+      <label class="field">
+        <span>La tablet dira "Bloqueada por..."</span>
+        <input id="rNombreAdulto" type="text" maxlength="20" placeholder="mama">
+      </label>
+    </div>
+
+    <div class="card">
       <div class="card-title">Modo</div>
+      <label class="check">
+        <input id="rBloquearInstalaciones" type="checkbox">
+        <span>No puede instalar apps ni entrar en Play Store sin mi permiso</span>
+      </label>
       <label class="check">
         <input id="rSoloPermitidas" type="checkbox">
         <span>Solo puede abrir las apps que yo marque (lista blanca)</span>

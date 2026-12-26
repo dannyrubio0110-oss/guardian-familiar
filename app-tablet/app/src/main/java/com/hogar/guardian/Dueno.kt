@@ -60,6 +60,12 @@ object Dueno {
         // Que no se pueda cambiar la hora a mano para burlar el horario de dormir
         restringir(ctx, UserManager.DISALLOW_CONFIG_DATE_TIME)
 
+        // Que no se puedan instalar apps de fuera de la tienda
+        restringir(ctx, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+
+        // Que no se puedan desinstalar apps (ni la nuestra por otra via)
+        restringir(ctx, UserManager.DISALLOW_UNINSTALL_APPS)
+
         // Conceder solos los permisos normales que la app necesita
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intentar("permitir notificaciones") {
@@ -180,6 +186,31 @@ object Dueno {
     }
 
     /** Texto para la pantalla de configuracion. */
+    /**
+     * Prohibe o permite instalar aplicaciones.
+     *
+     * Son dos cosas distintas y hacen falta las dos: la restriccion del sistema
+     * impide instalar, y suspender Play Store impide que Anto se quede dando
+     * vueltas en la tienda viendo cosas que no va a poder instalar.
+     */
+    fun instalarApps(ctx: Context, permitido: Boolean) {
+        if (!activo(ctx)) return
+        val p = dpm(ctx)
+        val a = admin(ctx)
+
+        if (permitido) {
+            intentar("permitir instalar") { p.clearUserRestriction(a, UserManager.DISALLOW_INSTALL_APPS) }
+        } else {
+            intentar("prohibir instalar") { p.addUserRestriction(a, UserManager.DISALLOW_INSTALL_APPS) }
+        }
+
+        // Play Store y el instalador de paquetes
+        val tiendas = arrayOf("com.android.vending", "com.google.android.packageinstaller")
+        intentar("tienda") {
+            p.setPackagesSuspended(a, tiendas, !permitido)
+        }
+    }
+
     fun resumen(ctx: Context): String =
         if (activo(ctx)) "Modo fuerte: la app no se puede desinstalar ni desactivar"
         else "Modo normal: protegida, pero un adulto con maña podria quitarla"
