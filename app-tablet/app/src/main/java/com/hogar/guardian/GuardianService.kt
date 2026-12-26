@@ -158,15 +158,26 @@ class GuardianService : Service() {
      * actualizacion: alguien la ha apagado. Entonces si te avisamos.
      */
     private fun vigilarLaAccesibilidad() {
-        val caida = Prefs.accesibilidadCaidaEn
-        if (caida == 0L) return
+        if (!Prefs.protegido) return
+
+        // Se mira el estado real, no si nos avisaron de la caida: apagar la
+        // accesibilidad desde los Ajustes no siempre pasa por onUnbind.
         if (Permisos.accesibilidadActiva(this)) {
             Prefs.accesibilidadCaidaEn = 0L
             return
         }
-        if (System.currentTimeMillis() - caida > 60_000L) {
-            Prefs.accesibilidadCaidaEn = 0L
-            FirebaseBridge.avisarIntentoDesactivar()
+
+        val caida = Prefs.accesibilidadCaidaEn
+        when {
+            // -1 significa "ya te avise de esto"; no repetimos hasta que vuelva
+            caida == -1L -> return
+            // Primera vez que la vemos caida: anotamos la hora y damos margen,
+            // porque una actualizacion de la app la tumba unos segundos
+            caida == 0L -> Prefs.accesibilidadCaidaEn = System.currentTimeMillis()
+            System.currentTimeMillis() - caida > 60_000L -> {
+                Prefs.accesibilidadCaidaEn = -1L
+                FirebaseBridge.avisarIntentoDesactivar()
+            }
         }
     }
 
