@@ -9,7 +9,7 @@ import {
 import {
   getDatabase, ref, onValue, update, set, serverTimestamp, off, query, limitToLast
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-import { firebaseConfig, hayConfig, leerConfigDeTexto, guardarConfig } from "./firebase-config.js";
+import { firebaseConfig, hayConfig, leerConfigDeTexto, guardarConfig } from "./firebase-config.js?v=2";
 
 const $  = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
