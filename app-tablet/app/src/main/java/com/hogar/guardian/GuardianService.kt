@@ -29,6 +29,9 @@ class GuardianService : Service() {
     private var ultimaPublicacionUso = 0L
     private var ultimaPublicacionApps = 0L
 
+    /** Lista de apps de la tablet. Consultarla es lento, asi que se guarda. */
+    private var appsDelUsuario: List<String> = emptyList()
+
     private val revision = object : Runnable {
         override fun run() {
             try {
@@ -111,13 +114,18 @@ class GuardianService : Service() {
         if (v.bloquear && !Bloqueo.activo) {
             val extra = if (v.minutosRestantes == 0) "El tiempo se renueva mañana" else ""
             Bloqueo.mostrar(this, v.motivo, extra)
+            Dueno.barraDeEstado(this, true)
             AdminReceiver.apagarPantalla(this)
             FirebaseBridge.avisarBloqueo(v.motivo)
         } else if (!v.bloquear && Bloqueo.activo) {
             Bloqueo.ocultar()
+            Dueno.barraDeEstado(this, false)
         } else if (v.bloquear && Bloqueo.activo && v.motivo != Bloqueo.motivoActual) {
             Bloqueo.mostrar(this, v.motivo)
         }
+
+        // En modo fuerte, las apps prohibidas se apagan de verdad en vez de taparse
+        aplicarApagadoDeApps()
 
         // Aviso amable cuando quedan pocos minutos
         if (!v.bloquear && v.minutosRestantes in 1..5) {
@@ -137,6 +145,26 @@ class GuardianService : Service() {
         }
         if (ahora - ultimaPublicacionApps > 6 * 60 * 60 * 1000L) {
             publicarApps()
+        }
+    }
+
+    /**
+     * Solo cuando somos dueños de la tablet. Calcula que apps deben quedarse
+     * dormidas segun tus reglas y se lo pide a Android.
+     */
+    private fun aplicarApagadoDeApps() {
+        if (!Dueno.activo(this)) return
+        try {
+            if (appsDelUsuario.isEmpty()) refrescarListaDeApps()
+
+            val prohibidas = if (reglas.soloPermitidas) {
+                appsDelUsuario.filter { it !in reglas.appsPermitidas }
+            } else {
+                appsDelUsuario.filter { it in reglas.appsBloqueadas }
+            }
+            Dueno.suspender(this, prohibidas)
+        } catch (e: Exception) {
+            // si algo falla seguimos con la proteccion normal
         }
     }
 
@@ -171,7 +199,18 @@ class GuardianService : Service() {
     private fun publicarApps() {
         ultimaPublicacionApps = System.currentTimeMillis()
         try {
-            FirebaseBridge.publicarAppsInstaladas(UsoApps.appsInstaladas(this))
+            val todas = UsoApps.appsInstaladas(this)
+            appsDelUsuario = todas.filter { !it.third }.map { it.first }
+            FirebaseBridge.publicarAppsInstaladas(todas)
+        } catch (e: Exception) { }
+    }
+
+    /** Solo la lista, sin subirla al panel. */
+    private fun refrescarListaDeApps() {
+        try {
+            appsDelUsuario = UsoApps.appsInstaladas(this)
+                .filter { !it.third }
+                .map { it.first }
         } catch (e: Exception) { }
     }
 

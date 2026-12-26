@@ -169,6 +169,7 @@ class MainActivity : AppCompatActivity() {
                 confirmarParada()
             } else {
                 Prefs.protegido = true
+                Dueno.blindar(this)
                 GuardianService.arrancar(this)
                 Toast.makeText(this, "Proteccion activada", Toast.LENGTH_SHORT).show()
                 refrescarEstado()
@@ -189,13 +190,58 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun confirmarParada() {
-        AlertDialog.Builder(this)
+        val esDueno = Dueno.activo(this)
+        val d = AlertDialog.Builder(this)
             .setTitle("Desactivar la proteccion")
-            .setMessage("La tablet dejara de tener limites ni horarios. Seguro?")
+            .setMessage(
+                if (esDueno)
+                    "La tablet dejara de tener limites ni horarios.
+
+" +
+                        "La app seguira siendo dueña del dispositivo, asi que podras " +
+                        "volver a activarla cuando quieras. Para poder desinstalarla, " +
+                        "usa \"Soltar la tablet\"."
+                else
+                    "La tablet dejara de tener limites ni horarios. Seguro?"
+            )
             .setPositiveButton("Desactivar") { _, _ ->
+                Dueno.desblindar(this)
                 GuardianService.parar(this)
                 Bloqueo.ocultar()
                 Toast.makeText(this, "Proteccion desactivada", Toast.LENGTH_SHORT).show()
+                refrescarEstado()
+            }
+            .setNegativeButton("Cancelar", null)
+
+        if (esDueno) {
+            d.setNeutralButton("Soltar la tablet") { _, _ -> confirmarRenuncia() }
+        }
+        d.show()
+    }
+
+    /**
+     * Renunciar al modo fuerte no tiene vuelta atras sin formatear,
+     * asi que se avisa bien claro antes.
+     */
+    private fun confirmarRenuncia() {
+        AlertDialog.Builder(this)
+            .setTitle("Soltar la tablet")
+            .setMessage(
+                "La app dejara de ser dueña del dispositivo y se podra desinstalar.
+
+" +
+                    "Esto NO se puede deshacer: para volver al modo fuerte habria que " +
+                    "formatear la tablet otra vez. Seguro?"
+            )
+            .setPositiveButton("Si, soltarla") { _, _ ->
+                GuardianService.parar(this)
+                Bloqueo.ocultar()
+                val ok = Dueno.renunciar(this)
+                Toast.makeText(
+                    this,
+                    if (ok) "Hecho. Ya se puede desinstalar." else "No se pudo soltar.",
+                    Toast.LENGTH_LONG
+                ).show()
                 refrescarEstado()
             }
             .setNegativeButton("Cancelar", null)
@@ -249,10 +295,12 @@ class MainActivity : AppCompatActivity() {
 
         val listo = Permisos.todoListo(this) && Prefs.tienePin &&
             Prefs.tieneFirebase && Prefs.cuentaEmail.isNotBlank()
+        val modo = if (Dueno.activo(this)) "MODO FUERTE - " else ""
         if (Prefs.protegido) {
-            b.txtStatus.text = "Proteccion activa"
+            b.txtStatus.text = modo + "Proteccion activa"
             b.txtStatus.setTextColor(0xFF4ADE80.toInt())
-            b.txtStatusDetail.text = "La tablet responde a tu panel. Codigo: " + Prefs.deviceId
+            b.txtStatusDetail.text = Dueno.resumen(this) + "
+Codigo: " + Prefs.deviceId
             b.btnStart.text = "DESACTIVAR PROTECCION"
             b.btnStart.setBackgroundColor(0xFFDC2626.toInt())
         } else {

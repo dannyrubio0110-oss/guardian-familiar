@@ -54,6 +54,25 @@ Paso "Administrador de dispositivo" {
     & $adb shell dpm set-active-admin $ADMIN
 }
 
+# --- Modo fuerte: dueño del dispositivo ---
+# Solo funciona en una tablet recien formateada y SIN ninguna cuenta anadida.
+# Si falla, no pasa nada: la app sigue funcionando en modo normal.
+Write-Host ("  " + "Modo fuerte (dueno del dispositivo)".PadRight(42)) -NoNewline
+$yaDueno = (& $adb shell dpm list-owners 2>$null) -join " "
+if ($yaDueno -like "*$PKG*") {
+    Write-Host "ya lo era" -ForegroundColor Green
+} else {
+    $r = (& $adb shell dpm set-device-owner $ADMIN 2>&1) -join " "
+    if ($r -like "*Success*") {
+        Write-Host "OK" -ForegroundColor Green
+    } else {
+        Write-Host "no se pudo" -ForegroundColor Yellow
+        Write-Host "    Motivo: $r" -ForegroundColor DarkGray
+        Write-Host "    Suele ser porque la tablet ya tiene una cuenta anadida." -ForegroundColor DarkGray
+        Write-Host "    Se arregla formateando y haciendo esto ANTES de anadir cuentas." -ForegroundColor DarkGray
+    }
+}
+
 # --- Accesibilidad: hay que anadirse a la lista, sin borrar lo que ya hubiera ---
 Write-Host ("  " + "Servicio de accesibilidad".PadRight(42)) -NoNewline
 try {
@@ -84,6 +103,7 @@ Write-Host ("  Uso de apps:           " + $(
 Write-Host ("  Sobre otras apps:      " + $(
     $r = & $adb shell appops get $PKG SYSTEM_ALERT_WINDOW
     if ($r -like "*allow*") { "si" } else { "NO" }))
+Write-Host ("  Modo fuerte:           " + $(if ($admins -like "*$PKG*") { "SI - control total" } else { "no - modo normal" }))
 
 Write-Host ""
 Write-Host "Listo. Ahora abre la app en la tablet para:" -ForegroundColor Green

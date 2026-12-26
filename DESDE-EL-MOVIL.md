@@ -6,6 +6,12 @@ y eso lo hacemos ahora en los servidores de GitHub, gratis.
 **Lo que necesitas:** tu móvil, la tablet, y una cuenta de GitHub (gratis).
 **Tiempo:** alrededor de una hora, casi todo esperando.
 
+> ### ¿Vas a formatear la tablet?
+> Entonces sigue **[FORMATEAR-Y-MODO-FUERTE.md](FORMATEAR-Y-MODO-FUERTE.md)**,
+> que aprovecha el formateo para instalar la app en modo fuerte: imposible de
+> desinstalar y con las apps prohibidas apagadas de verdad.
+> Ese documento te traerá aquí para los pasos de compilar y publicar el panel.
+
 > **No necesitas:** ni Android Studio, ni Java, ni cable USB, ni ADB, ni el PC.
 > Todos los permisos especiales se pueden dar a mano desde la propia tablet.
 > Los scripts de la carpeta `scripts\` son solo un atajo para cuando tengas PC.

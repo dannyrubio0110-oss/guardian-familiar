@@ -7,6 +7,21 @@
 
 $adb = Get-Adb
 Test-Tablet $adb
+# --- Si esta en modo fuerte, no se puede quitar desde aqui ---
+$duenos = (& $adb shell dpm list-owners 2>$null) -join " "
+if ($duenos -like "*com.hogar.guardian*") {
+    Write-Host ""
+    Write-Host "LA APP ES DUENA DEL DISPOSITIVO (modo fuerte)." -ForegroundColor Yellow
+    Write-Host "Desde el PC no se puede quitar: Android no lo permite, a proposito." -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "Hazlo asi, en la tablet:" -ForegroundColor Cyan
+    Write-Host "  Abre Guardian Familiar > escribe tu PIN >"
+    Write-Host "  DESACTIVAR PROTECCION > boton 'Soltar la tablet'."
+    Write-Host ""
+    Write-Host "Despues vuelve a ejecutar este script." -ForegroundColor Cyan
+    exit 1
+}
+
 Write-Host ""
 
 $r = Read-Host "Esto quitara el Guardian de la tablet. Escribe SI para continuar"
