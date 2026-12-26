@@ -204,10 +204,14 @@ object Dueno {
             intentar("prohibir instalar") { p.addUserRestriction(a, UserManager.DISALLOW_INSTALL_APPS) }
         }
 
-        // Play Store y el instalador de paquetes
-        val tiendas = arrayOf("com.android.vending", "com.google.android.packageinstaller")
+        // Play Store y el instalador. Puede que el sistema se niegue a
+        // suspenderlos; por eso WatchService los cierra tambien al vuelo.
+        val tiendas = MotorReglas.TIENDAS.toTypedArray()
         intentar("tienda") {
-            p.setPackagesSuspended(a, tiendas, !permitido)
+            val fallidos = p.setPackagesSuspended(a, tiendas, !permitido)
+            if (fallidos.isNotEmpty()) {
+                Log.w(TAG, "No se pudieron suspender: " + fallidos.joinToString())
+            }
         }
     }
 

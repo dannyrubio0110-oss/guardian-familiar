@@ -223,9 +223,22 @@ object MotorReglas {
         }
     }
 
+    /** Tiendas y instaladores: la puerta por la que entran apps nuevas. */
+    val TIENDAS = setOf(
+        "com.android.vending",
+        "com.android.packageinstaller",
+        "com.google.android.packageinstaller"
+    )
+
     /** Decide si una app concreta puede abrirse. */
     fun appPermitida(r: Reglas, paquete: String, usadoAppMin: Int): Pair<Boolean, String> {
         if (r.pausado) return true to ""
+        // Suspender Play Store no siempre funciona (el sistema puede negarse),
+        // asi que ademas la cerramos al vuelo: la restriccion de instalar ya
+        // impide el daño, pero esto evita que se quede mirando la tienda.
+        if (r.bloquearInstalaciones && paquete in TIENDAS) {
+            return false to "Para instalar algo hay que pedirselo a mama"
+        }
         if (paquete in r.appsBloqueadas) return false to "Esta aplicacion no esta permitida"
         if (r.soloPermitidas && paquete !in r.appsPermitidas) {
             return false to "Esta aplicacion no esta en tu lista"
