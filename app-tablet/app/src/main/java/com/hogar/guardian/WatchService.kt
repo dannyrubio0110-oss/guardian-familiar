@@ -47,9 +47,16 @@ class WatchService : AccessibilityService() {
         if (!Prefs.protegido) return
 
         // 2. Proteger el propio Guardian de que lo desactiven o desinstalen
-        if (esPantallaPeligrosa(pkg, ev)) {
+        if (esPantallaPeligrosa(pkg, ev) || esPantallaDelicada(pkg, ev)) {
             salirDeAqui("Esta parte esta protegida")
-            FirebaseBridge.avisarIntentoDesactivar()
+            // Un aviso cada dos minutos como mucho: navegando por Ajustes
+            // se disparaba una y otra vez, y diez alertas iguales no dicen
+            // mas que una, solo hacen que dejes de mirarlas.
+            val ahora = System.currentTimeMillis()
+            if (ahora - ultimoAvisoSabotaje > 120_000L) {
+                ultimoAvisoSabotaje = ahora
+                FirebaseBridge.avisarIntentoDesactivar()
+            }
             return
         }
 
@@ -58,6 +65,8 @@ class WatchService : AccessibilityService() {
             comprobarApp(pkg)
         }
     }
+
+    private var ultimoAvisoSabotaje = 0L
 
     private fun comprobarApp(pkg: String) {
         if (pkg in SIEMPRE_PERMITIDAS) return
@@ -90,7 +99,25 @@ class WatchService : AccessibilityService() {
         recogerTextos(rootInActiveWindow, textos, 0)
 
         val todo = textos.joinToString(" ")
-        return PALABRAS_CLAVE.any { todo.contains(it) }
+        val nombraAlGuardian = PALABRAS_GRAVES.any { todo.contains(it) }
+        if (nombraAlGuardian) return true
+        // Una palabra suelta de las leves no basta: haria saltar la alarma
+        // por abrir Ajustes a cualquier cosa.
+        return false
+    }
+
+    /**
+     * Las palabras leves sirven para dar marcha atras, pero NO para avisarte:
+     * asi no te llegan alertas por cada vez que entra en Ajustes.
+     */
+    private fun esPantallaDelicada(pkg: String, ev: AccessibilityEvent): Boolean {
+        if (pkg !in PKGS_SENSIBLES) return false
+        val textos = mutableListOf<String>()
+        ev.text?.forEach { textos.add(it.toString().lowercase()) }
+        recogerTextos(rootInActiveWindow, textos, 0)
+        val todo = textos.joinToString(" ")
+        return PALABRAS_LEVES.any { todo.contains(it) } &&
+            PALABRAS_GRAVES.any { todo.contains(it) }
     }
 
     private fun recogerTextos(nodo: AccessibilityNodeInfo?, destino: MutableList<String>, nivel: Int) {
@@ -137,12 +164,28 @@ class WatchService : AccessibilityService() {
             "com.huawei.systemmanager"
         )
 
-        /** Si alguna de estas aparece en pantalla, damos marcha atras. */
-        private val PALABRAS_CLAVE = listOf(
+        /**
+         * Estas bastan por si solas: o nombran al Guardian, o son la pantalla
+         * de administradores de dispositivo, que ya es peligrosa de por si.
+         */
+        private val PALABRAS_GRAVES = listOf(
             "guardian",
+            "guardián",
             "administrador de dispositivo",
             "administradores de dispositivo",
-            "device admin",
+            "device admin"
+        )
+
+        /**
+         * Estas, en cambio, solo cuentan si ademas se nombra al Guardian.
+         *
+         * Antes bastaban solas, y eso daba avisos falsos: "Accesibilidad"
+         * aparece en el menu principal de Ajustes, asi que entrar a subir el
+         * brillo saltaba la alarma y te echaba de la pantalla. Cuando el
+         * peligro es de verdad (la lista de servicios de accesibilidad, la
+         * ficha de la app) el nombre del Guardian esta siempre en pantalla.
+         */
+        private val PALABRAS_LEVES = listOf(
             "accesibilidad",
             "accessibility",
             "desinstalar",
