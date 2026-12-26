@@ -9,10 +9,16 @@ const CLAVE = "guardian_fb_config";
 
 /** Saca apiKey, databaseURL, etc. del texto que copias de la consola de Firebase. */
 export function leerConfigDeTexto(texto) {
+  // Tolerante a proposito: con comillas dobles, simples, o sin comillas.
   const campo = (nombre) => {
-    const re = new RegExp("[\"']?" + nombre + "[\"']?\\s*:\\s*[\"']([^\"']+)[\"']");
+    const re = new RegExp(
+      "[\"']?" + nombre + "[\"']?\\s*:\\s*" +
+      "(?:[\"']([^\"']+)[\"']|([^,\\n\\r}]+))"
+    );
     const m = texto.match(re);
-    return m ? m[1].trim() : "";
+    if (!m) return "";
+    if (m[1]) return m[1].trim();
+    return (m[2] || "").trim().replace(/[,;]+$/, "");
   };
 
   const cfg = {

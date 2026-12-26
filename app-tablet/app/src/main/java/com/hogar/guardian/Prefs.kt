@@ -114,16 +114,27 @@ object Prefs {
 
     /**
      * Lee el bloque de configuracion tal y como lo copias de la consola de Firebase.
-     * Acepta tanto el formato JavaScript (apiKey: "...") como JSON ("apiKey": "...")
-     * y se salta lo que no reconoce, asi que puedes pegarlo entero sin limpiarlo.
+     *
+     * Es deliberadamente tolerante: acepta el formato JavaScript (apiKey: "..."),
+     * el JSON ("apiKey": "..."), comillas simples, y tambien valores sueltos sin
+     * comillas (apiKey: AIza...), que es como llegan si se escriben por cable.
+     * Lo que no reconoce lo ignora, asi que puedes pegar el bloque entero.
      *
      * Devuelve true si encontro lo imprescindible.
      */
     fun guardarFirebaseDesdeTexto(texto: String): Boolean {
         fun campo(nombre: String): String {
-            // nombre, con o sin comillas, : y el valor entre comillas simples o dobles
-            val re = Regex("[\"']?" + nombre + "[\"']?\\s*:\\s*[\"']([^\"']+)[\"']")
-            return re.find(texto)?.groupValues?.get(1)?.trim() ?: ""
+            // nombre (con o sin comillas), dos puntos, y el valor:
+            //   grupo 1 -> entre comillas dobles o simples
+            //   grupo 2 -> sin comillas, hasta la coma, el salto de linea o la llave
+            val re = Regex(
+                "[\"']?" + nombre + "[\"']?\\s*:\\s*" +
+                    "(?:[\"']([^\"']+)[\"']|([^,\\n\\r}]+))"
+            )
+            val m = re.find(texto) ?: return ""
+            val conComillas = m.groupValues[1]
+            if (conComillas.isNotBlank()) return conComillas.trim()
+            return m.groupValues[2].trim().trimEnd(',', ';')
         }
 
         val api = campo("apiKey")
