@@ -11,12 +11,25 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig, hayConfig, leerConfigDeTexto, guardarConfig } from "./firebase-config.js";
 
-const app  = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db   = getDatabase(app);
-
 const $  = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+/* Firebase solo se arranca cuando ya hay un proyecto configurado.
+   Si lo hicieramos siempre, la primera visita reventaria aqui mismo con
+   auth/invalid-api-key y no llegaria a registrarse ningun boton: ni
+   siquiera el que sirve para guardar la configuracion. */
+let app = null, auth = null, db = null, errorArranque = "";
+
+if (hayConfig) {
+  try {
+    app  = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db   = getDatabase(app);
+  } catch (e) {
+    errorArranque = "Esa configuracion no es valida: " + (e.code || e.message);
+    app = null; auth = null; db = null;
+  }
+}
 
 let uid = null;
 let deviceId = null;
@@ -80,6 +93,9 @@ function escuchar(referencia, cb) {
 if (!hayConfig) {
   $("#cfgBox").open = true;
   $("#cfgMsg").textContent = "Pega aqui los datos de tu proyecto para empezar.";
+} else if (errorArranque) {
+  $("#cfgBox").open = true;
+  $("#cfgMsg").textContent = errorArranque + " - pega el bloque otra vez.";
 } else {
   $("#cfgMsg").textContent = "Proyecto actual: " + (firebaseConfig.projectId || "sin nombre");
 }
@@ -101,8 +117,10 @@ $("#btnLogin").addEventListener("click", async () => {
   const email = $("#email").value.trim();
   const pass = $("#pass").value;
   $("#loginError").textContent = "";
-  if (!hayConfig) {
-    $("#loginError").textContent = "Configura primero tu proyecto, ahi abajo.";
+  if (!auth) {
+    $("#loginError").textContent = hayConfig
+      ? "La configuracion guardada no sirve. Pega el bloque otra vez, ahi abajo."
+      : "Configura primero tu proyecto, ahi abajo.";
     $("#cfgBox").open = true;
     return;
   }
@@ -132,9 +150,9 @@ function mensajeError(code) {
   }
 }
 
-$("#btnLogout").addEventListener("click", () => signOut(auth));
+$("#btnLogout").addEventListener("click", () => { if (auth) signOut(auth); });
 
-onAuthStateChanged(auth, (user) => {
+if (auth) onAuthStateChanged(auth, (user) => {
   limpiarSuscripciones();
   if (user) {
     uid = user.uid;
