@@ -10,7 +10,7 @@ const CLAVE = "guardian_fb_config";
 /** Saca apiKey, databaseURL, etc. del texto que copias de la consola de Firebase. */
 export function leerConfigDeTexto(texto) {
   const campo = (nombre) => {
-    const re = new RegExp("[\"']?" + nombre + "[\"']?\s*:\s*[\"']([^\"']+)[\"']");
+    const re = new RegExp("[\"']?" + nombre + "[\"']?\\s*:\\s*[\"']([^\"']+)[\"']");
     const m = texto.match(re);
     return m ? m[1].trim() : "";
   };

@@ -195,9 +195,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle("Desactivar la proteccion")
             .setMessage(
                 if (esDueno)
-                    "La tablet dejara de tener limites ni horarios.
-
-" +
+                    "La tablet dejara de tener limites ni horarios.\n\n" +
                         "La app seguira siendo dueña del dispositivo, asi que podras " +
                         "volver a activarla cuando quieras. Para poder desinstalarla, " +
                         "usa \"Soltar la tablet\"."
@@ -227,9 +225,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("Soltar la tablet")
             .setMessage(
-                "La app dejara de ser dueña del dispositivo y se podra desinstalar.
-
-" +
+                "La app dejara de ser dueña del dispositivo y se podra desinstalar.\n\n" +
                     "Esto NO se puede deshacer: para volver al modo fuerte habria que " +
                     "formatear la tablet otra vez. Seguro?"
             )
@@ -299,8 +295,7 @@ class MainActivity : AppCompatActivity() {
         if (Prefs.protegido) {
             b.txtStatus.text = modo + "Proteccion activa"
             b.txtStatus.setTextColor(0xFF4ADE80.toInt())
-            b.txtStatusDetail.text = Dueno.resumen(this) + "
-Codigo: " + Prefs.deviceId
+            b.txtStatusDetail.text = Dueno.resumen(this) + "\nCodigo: " + Prefs.deviceId
             b.btnStart.text = "DESACTIVAR PROTECCION"
             b.btnStart.setBackgroundColor(0xFFDC2626.toInt())
         } else {
