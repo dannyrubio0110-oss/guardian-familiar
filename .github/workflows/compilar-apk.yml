@@ -1,0 +1,65 @@
+# Compila la app en los servidores de GitHub y publica el APK.
+#
+# Para lanzarlo: pestana "Actions" > "Compilar APK" > "Run workflow".
+# Cuando termina, el APK queda en la pestana "Releases", listo para
+# descargarlo desde el navegador de la propia tablet.
+
+name: Compilar APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app-tablet/**'
+      - '.github/workflows/compilar-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar
+        working-directory: app-tablet
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Renombrar el APK
+        run: |
+          mkdir -p salida
+          cp app-tablet/app/build/outputs/apk/debug/app-debug.apk \
+             salida/guardian-familiar.apk
+          ls -lh salida/
+
+      - name: Guardar el APK como adjunto de la ejecucion
+        uses: actions/upload-artifact@v4
+        with:
+          name: guardian-familiar-apk
+          path: salida/guardian-familiar.apk
+
+      - name: Publicarlo para descarga directa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Una sola release que se va reemplazando, para que el enlace de
+          # descarga no cambie nunca.
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima salida/guardian-familiar.apk \
+            --title "Guardian Familiar - ultima version" \
+            --notes "APK compilado el $(date '+%d/%m/%Y a las %H:%M UTC'). Descargalo desde la tablet y abrelo para instalarlo."

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<title>Guardian Familiar</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128737;</text></svg>">
+</head>
+<body>
+
+<!-- ============ ENTRAR ============ -->
+<section id="login" class="login">
+  <div class="login-box">
+    <h1>Guardian Familiar</h1>
+    <p class="muted">Entra con la cuenta que vinculaste en la tablet.</p>
+    <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="correo@ejemplo.com">
+    <input id="pass" type="password" autocomplete="current-password" placeholder="Contrasena">
+    <button id="btnLogin" class="primary">Entrar</button>
+    <p id="loginError" class="error" role="alert"></p>
+
+    <details id="cfgBox" class="cfg">
+      <summary>Configurar proyecto</summary>
+      <p class="muted small">Pega el bloque <code>firebaseConfig</code> de la consola de Firebase.
+         Se guarda solo en este navegador.</p>
+      <textarea id="cfgText" rows="7" spellcheck="false"
+                placeholder="apiKey: ..., appId: ..., databaseURL: ..."></textarea>
+      <button id="btnSaveCfg" class="primary">Guardar y recargar</button>
+      <p id="cfgMsg" class="muted small"></p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ PANEL ============ -->
+<main id="panel" hidden>
+
+  <header class="top">
+    <div>
+      <div class="device-row">
+        <select id="deviceSel" aria-label="Tablet"></select>
+      </div>
+      <div id="connLine" class="muted small">Conectando...</div>
+    </div>
+    <button id="btnLogout" class="ghost" title="Salir">Salir</button>
+  </header>
+
+  <!-- Acciones rapidas, siempre visibles -->
+  <div class="actions">
+    <button id="btnLock" class="danger big">Bloquear ahora</button>
+    <button id="btnUnlock" class="ok big">Desbloquear</button>
+  </div>
+  <div class="actions">
+    <button class="chip" data-grant="15">+15 min</button>
+    <button class="chip" data-grant="30">+30 min</button>
+    <button class="chip" data-grant="60">+1 hora</button>
+    <button class="chip" id="btnResetExtra">Quitar extra</button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="estado" role="tab">Estado</button>
+    <button class="tab" data-tab="reglas" role="tab">Reglas</button>
+    <button class="tab" data-tab="apps" role="tab">Apps</button>
+    <button class="tab" data-tab="uso" role="tab">Uso</button>
+    <button class="tab" data-tab="avisos" role="tab">Avisos</button>
+  </nav>
+
+  <!-- ---------- ESTADO ---------- -->
+  <section id="tab-estado" class="tabpane">
+    <div class="tiles">
+      <div class="tile">
+        <div class="tile-label">Estado</div>
+        <div id="tLock" class="tile-value">--</div>
+        <div id="tLockWhy" class="tile-sub"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Usado hoy</div>
+        <div id="tUsed" class="tile-value">--</div>
+        <div id="tUsedSub" class="tile-sub"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Le queda</div>
+        <div id="tLeft" class="tile-value">--</div>
+        <div id="tLeftSub" class="tile-sub"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Bateria</div>
+        <div id="tBat" class="tile-value">--</div>
+        <div id="tBatSub" class="tile-sub"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ahora mismo</div>
+      <div class="kv"><span>Aplicacion abierta</span><b id="sApp">--</b></div>
+      <div class="kv"><span>Conexion</span><b id="sOnline">--</b></div>
+      <div class="kv"><span>Ultima senal</span><b id="sSeen">--</b></div>
+      <div class="kv"><span>Codigo de la tablet</span><b id="sId">--</b></div>
+    </div>
+  </section>
+
+  <!-- ---------- REGLAS ---------- -->
+  <section id="tab-reglas" class="tabpane" hidden>
+    <div class="card">
+      <div class="card-title">Tiempo al dia</div>
+      <label class="field">
+        <span>Minutos permitidos (0 = sin limite)</span>
+        <input id="rLimite" type="number" min="0" max="1440" step="5" inputmode="numeric">
+      </label>
+      <div class="muted small">Puedes afinar por dia de la semana mas abajo.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Hora de dormir</div>
+      <div class="two">
+        <label class="field"><span>Se bloquea a las</span><input id="rDormir" type="time"></label>
+        <label class="field"><span>Se desbloquea a las</span><input id="rDespertar" type="time"></label>
+      </div>
+      <div class="muted small">Dejalo vacio para no usar horario. Puede cruzar la medianoche (21:00 a 07:00).</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Por dia de la semana</div>
+      <div id="porDia" class="dias"></div>
+      <div class="muted small">Vacio = usa el limite general.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Modo</div>
+      <label class="check">
+        <input id="rSoloPermitidas" type="checkbox">
+        <span>Solo puede abrir las apps que yo marque (lista blanca)</span>
+      </label>
+      <label class="check">
+        <input id="rPausado" type="checkbox">
+        <span>Pausar todos los limites (vacaciones, viaje...)</span>
+      </label>
+    </div>
+
+    <button id="btnGuardar" class="primary big">Guardar reglas</button>
+    <p id="saveMsg" class="muted small" role="status"></p>
+  </section>
+
+  <!-- ---------- APPS ---------- -->
+  <section id="tab-apps" class="tabpane" hidden>
+    <div class="card">
+      <div class="card-title">Aplicaciones de la tablet</div>
+      <input id="appSearch" type="search" placeholder="Buscar aplicacion...">
+      <label class="check small-check">
+        <input id="verSistema" type="checkbox">
+        <span>Mostrar tambien apps del sistema</span>
+      </label>
+      <div id="appList" class="applist"></div>
+      <button id="btnRefreshApps" class="ghost">Volver a pedir la lista a la tablet</button>
+    </div>
+  </section>
+
+  <!-- ---------- USO ---------- -->
+  <section id="tab-uso" class="tabpane" hidden>
+    <div class="card viz-root">
+      <div class="card-title">Tiempo por aplicacion, hoy</div>
+      <div id="chartHoy" class="chart"></div>
+      <div id="chartHoyEmpty" class="muted small"></div>
+    </div>
+    <div class="card viz-root">
+      <div class="card-title">Total de los ultimos 7 dias</div>
+      <div id="chartSemana" class="chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Tabla de hoy</div>
+      <table id="tablaUso" class="data"><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- ---------- AVISOS ---------- -->
+  <section id="tab-avisos" class="tabpane" hidden>
+    <div class="card">
+      <div class="card-title">Ultimos avisos</div>
+      <div id="eventList" class="events"></div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

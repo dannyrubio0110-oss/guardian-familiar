@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "u": {
+      "$uid": {
+        ".read": "$uid === auth.uid",
+        ".write": "$uid === auth.uid"
+      }
+    }
+  }
+}

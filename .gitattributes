@@ -1,0 +1,11 @@
+# Guardamos siempre con saltos de linea de Unix: el servidor que compila
+# es Linux y un salto de Windows rompe los scripts del workflow.
+* text=auto eol=lf
+
+# Los scripts de PowerShell son para Windows
+*.ps1 text eol=crlf
+
+# Binarios, que nadie los toque
+*.png binary
+*.apk binary
+*.jar binary
